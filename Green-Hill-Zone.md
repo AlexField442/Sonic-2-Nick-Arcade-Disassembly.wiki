@@ -19,7 +19,7 @@ As a downside, this means that the data it is decompressing must not be over 64 
 
 SonLVL, as of writing this (2025-07-17), does not support Chameleon compression, though the _Kid Chameleon_ disassembly tools can be used to compress/decompress the data, and Clownacy has written his own tools for it [here](https://github.com/Clownacy/clownlzss/tree/master).
 
-Also, the way the game checks for this unique chunk format is... _highly_ unoptimal. In fact, this is also why Labyrinth appears broken, as it lacks a check for this block, causing the game to attempt to decompress uncompressed Chemical Plant chunk data.
+Also, the way the game checks for this unique chunk format is... _highly_ unoptimal. In fact, this is also why Labyrinth appears broken, as it lacks a check for this block, causing the game to attempt to use this compression format on uncompressed Chemical Plant chunk data.
 ```
 		cmpi.b	#2,(Current_Zone).w
 		beq.s	.uncompressedChunks
