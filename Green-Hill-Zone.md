@@ -44,3 +44,25 @@ Also, the way the game checks for this unique chunk format is... _highly_ unopti
 		movea.l	(sp)+,a2
 		bra.s	.loadLevelAndPalette
 ```
+
+# Blocks (but not really)
+As a short addendum, Green Hill used to have its block data compressed with Enigma, like the first game. The game still has the check setup for it (and much more optimally implemented, I may add), but by this build, its blocks are now uncompressed like the rest of the stages; I assume that this occurred as they attempted to get it running with multiplayer, as explained above.
+
+```
+		tst.b	(Current_Zone).w		; is this Green Hill Zone?
+		beq.s	.uncompressedBlocks		; if yes... jump to where we were going anyways
+		bra.s	.uncompressedBlocks
+; ---------------------------------------------------------------------------
+; Sonic 1 compresses its 16x16 blocks in Enigma; Sonic 2 Nick Arcade leaves
+; them uncompressed, likely so that the developers wouldn't have to recompress
+; them every time a change was made.
+; MainLevelLoadBlock_Skip16Convert:
+.enigmaBlocks:
+		lea	($FFFF9000).w,a1
+		move.w	#0,d0
+		bsr.w	EniDec
+		bra.s	loc_72C2
+; ---------------------------------------------------------------------------
+; MainLevelLoadBlock_Convert16:
+.uncompressedBlocks:
+```
