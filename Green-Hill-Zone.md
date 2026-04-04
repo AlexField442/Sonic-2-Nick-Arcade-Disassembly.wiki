@@ -1,4 +1,4 @@
-Green Hill Zone is unusual in this prototype in that it uses different data formats compared to the other levels, hence why a build flag is needed for it to be editable in SonLVL. This page will explain many of its oddities.
+Green Hill Zone is unusual in this prototype in that it uses different data formats compared to the other levels. As a result, it is currently unsupported by SonLVL.
 
 # Artwork
 The artwork in this stage appears severely glitched. This is mostly because the developers used the stage as a playground for testing changes in the _Sonic 2_ engine, most obviously the 128x128 chunk system, but also pathswappers, and key to the point of this section, multiplayer.
@@ -17,9 +17,9 @@ Green Hill uses a unique compression format for its chunks in this build, dubbed
 
 As a downside, this means that the data it is decompressing must not be over 64 kilobytes in size, else the game will be stuck in an endless loop. It is possible that this might be used in other STI games, but this hasn't been confirmed. Truth be told, this was likely just STI experimenting with a Kosinski replacement (Kosinski actually just being LZEXE, which was normally used for compressing DOS executables) that failed; the decompressor is still present in _Simon Wai_, _August 21st_, and _September 14th_, but was unused by then, and was finally removed in the _CENSOR_ build.
 
-SonLVL, as of writing this (2025-07-17), does not support Chameleon compression, though the _Kid Chameleon_ disassembly tools can be used to compress/decompress the data, and Clownacy has written his own tools for it [here](https://github.com/Clownacy/clownlzss/tree/master).
+SonLVL, as of writing this (2026-04-04), does not support Chameleon compression, though the _Kid Chameleon_ disassembly tools can be used to compress/decompress the data, and Clownacy has written his own tools for it [here](https://github.com/Clownacy/clownlzss/tree/master).
 
-Also, the way the game checks for this unique chunk format is... _highly_ unoptimal. In fact, this is also why Labyrinth appears broken, as it lacks a check for this block, causing the game to attempt to use this compression format on uncompressed Chemical Plant chunk data.
+Also, the way the game checks for this unique chunk format is... questionable. In fact, this is also why Labyrinth appears broken, as it lacks a check for this block, causing the game to attempt to use this compression format on uncompressed Chemical Plant chunk data.
 ```
 		cmpi.b	#2,(Current_Zone).w
 		beq.s	.uncompressedChunks
@@ -66,3 +66,58 @@ As a short addendum, Green Hill used to have its block data compressed with Enig
 ; MainLevelLoadBlock_Convert16:
 .uncompressedBlocks:
 ```
+
+# Layout
+Unlike all other stages, Green Hill's layout data is unchanged from _Sonic 1_. Instead, the game opts to convert it to the new chunk system on the fly, using **LevelLayoutLoad_GHZ**.
+```
+LevelLayoutLoad_GHZ:
+		move.w	(Current_ZoneAndAct).w,d0
+		lsl.b	#6,d0
+		lsr.w	#5,d0
+		move.w	d0,d2
+		add.w	d0,d0
+		add.w	d2,d0
+		add.w	d1,d0
+		lea	(Level_Index).l,a1
+		move.w	(a1,d0.w),d0
+		lea	(a1,d0.w),a1
+		moveq	#0,d1
+		move.w	d1,d2
+		move.b	(a1)+,d1	; load level width (in tiles)
+		move.b	(a1)+,d2	; load level height (in tiles)
+
+loc_7426:
+		move.w	d1,d0
+		movea.l	a3,a0
+
+loc_742A:
+		move.b	(a1)+,d3
+		subq.b	#1,d3		; subtract 1 from chunk ID
+		bcc.s	loc_7440	; if chunk is not $00, branch
+		moveq	#0,d3		; set 'air' chunk to $00
+		move.b	d3,(a0)+	; load first chunk
+		move.b	d3,(a0)+	; load second chunk
+		move.b	d3,$FE(a0)	; load third chunk
+		move.b	d3,$FF(a0)	; load fourth chunk
+		bra.s	loc_7456
+; ===========================================================================
+
+loc_7440:
+		lsl.b	#2,d3
+		addq.b	#1,d3		; add 1 to chunk ID
+		move.b	d3,(a0)+	; load first chunk
+		addq.b	#1,d3		; add 1 to chunk ID
+		move.b	d3,(a0)+	; load second chunk
+		addq.b	#1,d3		; add 1 to chunk ID
+		move.b	d3,$FE(a0)	; load third chunk
+		addq.b	#1,d3		; add 1 to chunk ID
+		move.b	d3,$FF(a0)	; load fourth chunk
+
+loc_7456:
+		dbf	d0,loc_742A	; load 1 row
+		lea	levelrowsize*4(a3),a3	; do next row
+		dbf	d2,loc_7426	; repeat for number of rows
+		rts
+; End of function LevelLayoutLoad_GHZ
+```
+(sources: [MainMemory](https://forums.sonicretro.org/index.php?posts/993641/))
